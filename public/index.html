@@ -1,0 +1,161 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow Enterprise — Workspace</title>
+  <link rel="stylesheet" href="/style.css" /><link rel="manifest" href="/manifest.json" /><meta name="theme-color" content="#050811" />
+</head>
+<body><div id="term-drawer" class="term-drawer hidden"><div class="term-head"><span>>_ TASKFLOW CLI TERMINAL (введите help)</span><button class="icon-btn" onclick="toggleTerm()">✕</button></div><div id="term-out" class="term-out"></div><div class="term-bar"><span class="term-prompt">guest@taskflow:~$</span><input id="term-inp" class="term-inp" placeholder="ls | add Текст | done ID | stats | matrix | clear" onkeydown="runCli(event)" /></div></div><div class="sys-pill"><span class="pulse-dot"></span><span id="sys-status">SYSTEM ONLINE • JWT/256</span></div><canvas id="matrix-bg"></canvas><canvas id="net-bg"></canvas><div id="cmd-modal" class="cmd-bg hidden" onclick="if(event.target===this)closeCmd()"><div class="cmd-box"><input id="cmd-input" class="cmd-inp" placeholder="Введите команду (Матрица, Канбан, Бэкап, PIN)..." oninput="filterCmd()" /><div id="cmd-list" class="cmd-list"></div></div></div><div id="public-view" class="share-view hidden"></div>
+  <div id="toast" class="hidden"></div>
+
+  <div id="lock-view" class="lock-screen hidden">
+    <div class="logo" style="width:54px;height:54px;font-size:20px;">🔒</div>
+    <h2>Экран заблокирован</h2>
+    <p style="font-size:13px;color:#94a3b8;">Введите 4-значный PIN-код для разблокировки</p>
+    <input type="password" id="unlock-pin" maxlength="4" class="pin-inp" placeholder="••••" oninput="checkUnlock()" />
+  </div>
+
+  <div id="auth-view">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="logo">TF</div>
+        <div><h1>TaskFlow Enterprise</h1><p>Full-Stack Task & Security Platform</p></div>
+      </div>
+      <div class="tabs">
+        <button id="tab-login" class="tab active" onclick="switchAuthTab('login')">Вход</button>
+        <button id="tab-register" class="tab" onclick="switchAuthTab('register')">Регистрация</button>
+      </div>
+      <form id="auth-form">
+        <div id="name-field" class="form-group hidden"><input type="text" id="input-name" placeholder="Ваше имя" /></div>
+        <div class="form-group"><input type="email" id="input-email" required placeholder="Email" /></div>
+        <div class="form-group"><input type="password" id="input-password" required placeholder="Пароль (от 6 симв., буква + цифра)" /></div>
+        <button type="submit" id="auth-submit-btn" class="btn-primary">Войти в аккаунт</button><div style="text-align:right;"><span class="gen-link" onclick="fillStrongPass('input-password')">🎲 Сгенерировать надежный пароль</span></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-view" class="hidden">
+    <header>
+      <div class="nav">
+        <div class="nav-left"><div class="logo">TF</div><span>TaskFlow</span><span id="xp-badge" class="xp-pill">LVL 1 • 0 XP</span></div>
+        <div class="nav-right">
+          <div class="pomo-box" title="Таймер фокуса (25 мин)">
+            <span>⏱</span><span id="pomo-time">25:00</span>
+            <button class="pomo-btn" id="pomo-toggle" onclick="togglePomo()">▶</button>
+            <button class="pomo-btn" onclick="resetPomo()">↺</button>
+          </div>
+          <div class="view-switch">
+            <button id="v-list" class="f-btn active" onclick="setView('list')">Список</button>
+            <button id="v-board" class="f-btn" onclick="setView('board')">Канбан</button>
+            <button id="v-stats" class="f-btn" onclick="setView('stats')">Аналитика</button><button id="v-arch" class="f-btn" onclick="setView('arch')">Архив</button>
+          </div>
+          <button class="btn-logout" onclick="toggleTerm()" title="Встроенный CLI-терминал">&gt;_</button><button class="btn-logout" onclick="openCmd()" title="Командная палитра (Ctrl+K)">⌘K</button><button id="sfx-btn" class="btn-logout" onclick="toggleSfx()" title="Звуки интерфейса">🔇</button><button class="btn-logout" onclick="toggleMatrix()" title="Дождь из цифр">01</button><button class="btn-logout" onclick="cycleMatrixColor()" title="Цвет Матрицы">🎨</button><button class="btn-logout" onclick="toggleTheme()" title="Сменить тему">🌓</button><button id="lock-btn" class="btn-logout hidden" onclick="lockScreen()" title="Заблокировать экран">🔒</button>
+          <button class="profile-btn" onclick="openProfile()" title="Центр безопасности">
+            <div id="user-avatar" class="avatar">U</div>
+            <span id="user-name"></span>
+          </button>
+          <button class="btn-logout" onclick="logout()">Выйти</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="hero-banner"><div><div id="hero-greet" class="hero-title">Добро пожаловать!</div><div id="hero-quote" class="hero-sub">Фокус на главном — ключ к чистому коду.</div></div><div class="live-clock"><div id="clock-time" class="clock-time">00:00:00</div><div id="clock-date" class="clock-date"></div></div></div><div class="stats">
+        <div class="stat-card"><div class="stat-label">Всего задач</div><div id="stat-total" class="stat-val">0</div></div>
+        <div class="stat-card"><div class="stat-label">В работе</div><div id="stat-active" class="stat-val c-indigo">0</div></div>
+        <div class="stat-card"><div class="stat-label">Выполнено</div><div id="stat-done" class="stat-val c-green">0</div></div>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-head"><span id="progress-label">Общий прогресс • Цель дня: 0/5</span><span id="progress-pct">0%</span></div>
+        <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+      </div>
+
+      <div class="tpl-bar"><span class="tpl-chip" onclick="quickTpl('Деплой проекта на сервер','Разработка','HIGH')">⚡ Деплой</span><span class="tpl-chip" onclick="quickTpl('Провести аудит JWT и API','Безопасность','HIGH')">🛡️ Аудит JWT</span><span class="tpl-chip" onclick="quickTpl('Подготовить README для GitHub','Работа','MEDIUM')">📄 README</span><span class="tpl-chip" onclick="quickTpl('Повторить алгоритмы и SQL','Учеба','MEDIUM')">📚 Алгоритмы</span></div><form id="task-form" style="margin-bottom:18px;">
+        <div class="task-bar-ext" style="margin-bottom:0;">
+          <input type="text" id="task-title" placeholder="Название задачи..." required />
+          <select id="task-category">
+            <option value="Разработка">Разработка</option>
+            <option value="Безопасность">Безопасность</option>
+            <option value="Учеба">Учеба</option>
+            <option value="Работа">Работа</option>
+            <option value="Личное">Личное</option>
+          </select>
+          <input type="date" id="task-due" title="Дедлайн" />
+          <select id="task-priority">
+            <option value="LOW">Low</option>
+            <option value="MEDIUM" selected>Medium</option>
+            <option value="HIGH">High</option>
+          </select>
+          <button type="button" id="mic-btn" class="mic-btn" onclick="startVoice()" title="Голосовой ввод задачи">🎤</button><button type="submit" class="btn-primary btn-add">+ Создать</button>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;margin-top:8px;"><input type="text" id="task-desc" class="desc-inp" style="margin-top:0;flex:1;" placeholder="Описание или заметка..." /><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#94a3b8;white-space:nowrap;cursor:pointer;"><input type="checkbox" id="task-burn" style="width:15px;height:15px;accent-color:#f43f5e;" /> 🔥 Сжечь</label><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#38bdf8;white-space:nowrap;cursor:pointer;"><input type="checkbox" id="task-enc" style="width:15px;height:15px;accent-color:#38bdf8;" /> 🔐 Шифр AES</label></div>
+      </form>
+
+      <div class="toolbar">
+        <div class="filters">
+          <button class="f-btn active" data-f="all" onclick="setFilter('all')">Все</button>
+          <button class="f-btn" data-f="active" onclick="setFilter('active')">Активные</button>
+          <button class="f-btn" data-f="done" onclick="setFilter('done')">Готово</button>
+        </div>
+        <div class="tools-right">
+          <select id="sort-select" class="search-inp" style="max-width:145px;" onchange="render()">
+            <option value="default">По умолчанию</option>
+            <option value="prio">По приоритету</option>
+            <option value="due">По дедлайну</option>
+          </select>
+          <input type="text" id="search-input" class="search-inp" placeholder="Поиск..." oninput="render()" />
+          <button class="btn-export" onclick="exportTasks()">Экспорт</button>
+          <label class="btn-export" style="cursor:pointer;">Импорт<input type="file" accept=".json" hidden onchange="importTasks(event)" /></label>
+          <button id="clear-btn" class="btn-clear hidden" onclick="clearDone()">Очистить</button>
+        </div>
+      </div>
+
+      <div id="tasks-container"></div>
+    </main>
+  </div>
+
+  <div id="profile-modal" class="modal-bg hidden" onclick="if(event.target===this)closeProfile()">
+    <div class="modal-card" style="max-width:500px;max-height:88vh;overflow-y:auto;">
+      <div class="modal-head"><h2>Центр безопасности и API</h2><button class="icon-btn" onclick="closeProfile()">✕</button></div>
+      <div class="sec-badge">🛡️ JWT Versioning + Bcrypt 12 + API Key + PIN Lock</div>
+      <p id="profile-email" style="font-size:13px;color:#94a3b8;margin-bottom:12px;"></p>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:700;color:#cbd5e1;">Personal API Key (заголовок X-API-Key):</div>
+        <div id="api-key-val" class="api-box">Не сгенерирован</div>
+        <button class="btn-export" onclick="genApiKey()">Сгенерировать новый API-ключ</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <input type="password" id="new-pin" maxlength="4" placeholder="PIN-код (4 цифры)" />
+        <button class="btn-export" onclick="savePin()" style="white-space:nowrap;">Задать PIN</button>
+      </div>
+
+      <div class="totp-card"><div><div style="font-size:11px;color:#94a3b8;margin-bottom:2px;">2FA Authenticator (TOTP)</div><div id="totp-code" class="totp-code">482 910</div></div><div id="totp-sec" class="totp-ring">30s</div></div><div class="tele-grid"><div class="tele-item"><div id="t-ram" class="tele-val">-- MB</div><div class="tele-lbl">Node RAM</div></div><div class="tele-item"><div id="t-up" class="tele-val">-- s</div><div class="tele-lbl">Uptime</div></div><div class="tele-item"><div id="t-db" class="tele-val">--</div><div class="tele-lbl">Записей в БД</div></div></div><form id="pass-form">
+        <div class="form-group"><input type="password" id="old-pass" required placeholder="Текущий пароль" /></div>
+        <div class="form-group"><input type="password" id="new-pass" required placeholder="Новый пароль (буква + цифра)" /></div>
+        <button type="submit" class="btn-primary">Сменить пароль</button>
+      </form>
+      <div class="danger-zone">
+        <button class="btn-warn" onclick="revokeAll()">Выйти со всех устройств</button>
+        <button class="btn-danger" onclick="deleteAccount()">Удалить аккаунт</button>
+      </div>
+      <div class="audit-list">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#cbd5e1;">Журнал безопасности:</div>
+        <div id="audit-rows"></div>
+      </div>
+    </div>
+  </div>
+  <nav class="mob-dock"><button class="mob-tab active" data-mv="list" onclick="setView('list')"><span>☰</span>Список</button><button class="mob-tab" data-mv="board" onclick="setView('board')"><span>▦</span>Канбан</button><button class="mob-tab" data-mv="stats" onclick="setView('stats')"><span>📊</span>Радар</button><button class="mob-tab" data-mv="arch" onclick="setView('arch')"><span>📦</span>Архив</button><button class="mob-tab" onclick="toggleTerm()"><span>&gt;_</span>CLI</button></nav><script src="/app.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
