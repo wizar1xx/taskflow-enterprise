@@ -1,5 +1,7 @@
 ﻿# TaskFlow Enterprise — Full-Stack Task & Security Workspace
 
+🚀 **Live Demo:** [https://onrender.com](https://onrender.com)
+
 Современное полнофункциональное веб-приложение (PWA) для управления задачами, аналитики продуктивности и демонстрации практик безопасности веб-приложений.
 
 ## Ключевые особенности и безопасность
@@ -33,5 +35,3 @@ npm install
 # Создайте файл .env с переменными PORT=5000 и JWT_SECRET=your_secret_key
 node src/server.js
 ```
-
-После запуска откройте `http://localhost:5000`.
