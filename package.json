@@ -1,0 +1,11 @@
+﻿{
+  "name": "taskflow-enterprise",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "cd backend && npm install",
+    "start": "cd backend && node src/server.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
